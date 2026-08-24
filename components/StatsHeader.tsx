@@ -12,6 +12,13 @@ export interface DashboardStats {
   avgAnomalyScore: number;
   lastIngestedAt: string | null;
   topSignals: Array<{ signal: string; count: number }>;
+  analystStats?: {
+    truePositiveCount: number;
+    falsePositiveCount: number;
+    unconfirmedCount: number;
+    reviewedCount: number;
+    precisionPercentage: number | null;
+  };
 }
 
 interface StatsHeaderProps {
@@ -30,8 +37,8 @@ const SIGNAL_BAR_COLORS: Record<string, string> = {
 export const StatsHeader: React.FC<StatsHeaderProps> = ({ stats, isLoading }) => {
   if (isLoading || !stats) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        {[1, 2, 3, 4, 5].map((n) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+        {[1, 2, 3, 4, 5, 6].map((n) => (
           <div
             key={n}
             className="bg-surface border border-border rounded-lg p-5 animate-pulse h-24"
@@ -48,10 +55,20 @@ export const StatsHeader: React.FC<StatsHeaderProps> = ({ stats, isLoading }) =>
 
   const totalSignalCount = stats.topSignals.reduce((sum, s) => sum + s.count, 0);
 
+  const precisionText =
+    stats.analystStats?.precisionPercentage !== null &&
+    stats.analystStats?.precisionPercentage !== undefined
+      ? `${stats.analystStats.precisionPercentage}%`
+      : "Not yet reviewed";
+
+  const reviewedText = stats.analystStats?.reviewedCount
+    ? `${stats.analystStats.reviewedCount} of ${stats.flaggedEntries} reviewed`
+    : "0 of " + stats.flaggedEntries + " reviewed";
+
   return (
     <div className="space-y-3 mb-6">
-      {/* 5 Primary Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* 6 Primary Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         {/* Total Ingested Logs */}
         <div className="bg-surface border border-border rounded-lg p-5">
           <span className="text-[11px] font-medium uppercase tracking-wider text-text-muted block mb-2">
@@ -123,6 +140,21 @@ export const StatsHeader: React.FC<StatsHeaderProps> = ({ stats, isLoading }) =>
             {stats.lastIngestedAt
               ? `Last: ${new Date(stats.lastIngestedAt).toLocaleTimeString()}`
               : "No data"}
+          </div>
+        </div>
+
+        {/* Analyst Precision */}
+        <div className="bg-surface border border-border rounded-lg p-5">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-text-muted block mb-2">
+            Analyst Precision
+          </span>
+          <div className="flex items-baseline gap-2">
+            <span className={`font-semibold text-text-primary ${precisionText === "Not yet reviewed" ? "text-sm text-text-muted" : "text-2xl text-accent"}`}>
+              {precisionText}
+            </span>
+          </div>
+          <div className="text-xs text-text-muted mt-2 truncate" title={reviewedText}>
+            {reviewedText}
           </div>
         </div>
       </div>

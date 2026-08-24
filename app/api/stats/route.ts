@@ -55,11 +55,11 @@ export async function GET() {
         select: { timestamp: true, createdAt: true },
       }),
       prisma.flaggedEntry.findMany({
-        select: { scoreBreakdown: true, reasonSummary: true },
+        select: { scoreBreakdown: true, reasonSummary: true, analystVerdict: true },
       }),
     ]);
 
-    // Aggregate triggered signals across flagged records
+    // Aggregate triggered signals and analyst verdicts across flagged records
     const signalCounts: Record<string, number> = {
       SEVERITY: 0,
       RARITY: 0,
@@ -67,7 +67,15 @@ export async function GET() {
       TIMING: 0,
     };
 
+    let truePositiveCount = 0;
+    let falsePositiveCount = 0;
+    let unconfirmedCount = 0;
+
     for (const f of allFlagged) {
+      if (f.analystVerdict === "true_positive") truePositiveCount++;
+      else if (f.analystVerdict === "false_positive") falsePositiveCount++;
+      else unconfirmedCount++;
+
       try {
         const parsed = JSON.parse(f.scoreBreakdown);
         if (Array.isArray(parsed.signalsFired)) {
@@ -79,6 +87,10 @@ export async function GET() {
         // ignore JSON parse error in breakdown aggregation
       }
     }
+
+    const reviewedCount = truePositiveCount + falsePositiveCount;
+    const precisionPercentage =
+      reviewedCount > 0 ? Number(((truePositiveCount / reviewedCount) * 100).toFixed(1)) : null;
 
     const lastIngestedAt = lastLog?.timestamp || lastLog?.createdAt || null;
 
@@ -92,6 +104,13 @@ export async function GET() {
       avgAnomalyScore: Number((avgScoreResult._avg.anomalyScore ?? 0).toFixed(1)),
       lastIngestedAt,
       topSignals: Object.entries(signalCounts).map(([signal, count]) => ({ signal, count })),
+      analystStats: {
+        truePositiveCount,
+        falsePositiveCount,
+        unconfirmedCount,
+        reviewedCount,
+        precisionPercentage,
+      },
     });
   } catch (error: unknown) {
     const err = error instanceof Error ? error.message : String(error);

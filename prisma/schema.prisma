@@ -40,8 +40,11 @@ model FlaggedEntry {
   aiRootCause     String?   // Probable technical root cause
   aiNextStep      String?   // Recommended operator action
   aiStatus        String    @default("pending") // "pending" | "generated" | "failed"
+  analystVerdict  String    @default("unconfirmed") // "unconfirmed" | "true_positive" | "false_positive"
+  verdictAt       DateTime?
   createdAt       DateTime  @default(now())
 
   @@index([anomalyScore])
   @@index([aiStatus])
+  @@index([analystVerdict])
 }

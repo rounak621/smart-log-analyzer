@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   StatsHeader,
   DashboardStats,
@@ -183,9 +184,17 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 text-xs text-text-muted">
-            <span className="w-1.5 h-1.5 rounded-full bg-normal inline-block" />
-            <span>Engine Active</span>
+          <div className="flex items-center gap-4 text-xs">
+            <Link
+              href="/validation"
+              className="text-text-muted hover:text-text-primary transition-colors flex items-center gap-1 font-medium"
+            >
+              Validation Report &rarr;
+            </Link>
+            <div className="hidden md:flex items-center gap-2 text-text-muted">
+              <span className="w-1.5 h-1.5 rounded-full bg-normal inline-block" />
+              <span>Engine Active</span>
+            </div>
           </div>
         </div>
       </header>

@@ -32,6 +32,8 @@ export interface LogDetailEntry {
     aiRootCause: string | null;
     aiNextStep: string | null;
     aiStatus: "pending" | "generated" | "failed";
+    analystVerdict?: "unconfirmed" | "true_positive" | "false_positive" | string;
+    verdictAt?: string | null;
     createdAt: string;
   } | null;
 }
@@ -50,8 +52,34 @@ export const LogDetailDrawer: React.FC<LogDetailDrawerProps> = ({
   const [isExplaining, setIsExplaining] = useState(false);
   const [copied, setCopied] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
+  const [isUpdatingVerdict, setIsUpdatingVerdict] = useState(false);
 
   if (!log) return null;
+
+  const handleSetVerdict = async (verdict: "true_positive" | "false_positive" | "unconfirmed") => {
+    if (!log.flaggedEntry) return;
+    setIsUpdatingVerdict(true);
+    try {
+      const currentVerdict = log.flaggedEntry.analystVerdict || "unconfirmed";
+      const newVerdict = currentVerdict === verdict ? "unconfirmed" : verdict;
+      const res = await fetch(`/api/flagged/${log.flaggedEntry.id}/verdict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verdict: newVerdict }),
+      });
+      if (res.ok && onLogUpdated) {
+        const updatedRes = await fetch(`/api/logs/${log.id}`);
+        if (updatedRes.ok) {
+          const freshData = await updatedRes.json();
+          onLogUpdated(freshData);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to update verdict:", err);
+    } finally {
+      setIsUpdatingVerdict(false);
+    }
+  };
 
   const isFlagged = Boolean(log.flaggedEntry);
   const isInvalid = !log.isValid;
@@ -307,6 +335,52 @@ export const LogDetailDrawer: React.FC<LogDetailDrawerProps> = ({
                     </button>
                   </div>
                 ) : null}
+              </div>
+            )}
+
+            {/* ANALYST REVIEW & HUMAN-IN-THE-LOOP VERDICT (if flagged) */}
+            {isFlagged && log.flaggedEntry && (
+              <div className="bg-bg border border-border rounded-md p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-text-muted">
+                    Analyst Review
+                  </h3>
+                  <span className="text-[11px] text-text-muted">
+                    {log.flaggedEntry.analystVerdict === "true_positive"
+                      ? "Confirmed Anomaly"
+                      : log.flaggedEntry.analystVerdict === "false_positive"
+                      ? "Marked False Positive"
+                      : "Unconfirmed"}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSetVerdict("true_positive")}
+                    disabled={isUpdatingVerdict}
+                    className={`flex-1 py-2 px-3 rounded-md text-xs font-medium border transition-colors ${
+                      log.flaggedEntry.analystVerdict === "true_positive"
+                        ? "bg-normal/15 text-normal border-normal/50"
+                        : "bg-surface text-text-muted border-border hover:text-text-primary hover:bg-border/30"
+                    }`}
+                  >
+                    {log.flaggedEntry.analystVerdict === "true_positive" ? "✓ Confirmed Anomaly" : "Confirm Anomaly"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSetVerdict("false_positive")}
+                    disabled={isUpdatingVerdict}
+                    className={`flex-1 py-2 px-3 rounded-md text-xs font-medium border transition-colors ${
+                      log.flaggedEntry.analystVerdict === "false_positive"
+                        ? "bg-critical/15 text-critical border-critical/50"
+                        : "bg-surface text-text-muted border-border hover:text-text-primary hover:bg-border/30"
+                    }`}
+                  >
+                    {log.flaggedEntry.analystVerdict === "false_positive" ? "✕ Marked False Positive" : "Mark False Positive"}
+                  </button>
+                </div>
               </div>
             )}
 
