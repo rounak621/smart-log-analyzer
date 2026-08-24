@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "postinstall": "prisma generate",
     "seed": "tsx prisma/seed.ts",
     "ingest:ref": "tsx scripts/ingest-reference-dataset.ts",
     "test": "node --import tsx --test lib/anomaly-detection.test.ts"
